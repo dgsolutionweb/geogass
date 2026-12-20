@@ -37,7 +37,7 @@ jobs:
 
           - name: Linux x64
             slug: linux-x64
-            platform: ubuntu-22.04
+            platform: ubuntu-24.04
             rust_targets: ""
             build_args: --bundles deb,rpm,appimage
             artifact_paths: |
@@ -84,7 +84,7 @@ jobs:
             libwayland-dev \
             libegl-dev \
             libclang-dev \
-            libfuse2 \
+            libfuse2t64 \
             rpm
 
       - name: Install npm dependencies
