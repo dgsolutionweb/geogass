@@ -84,6 +84,7 @@ jobs:
             libwayland-dev \
             libegl-dev \
             libclang-dev \
+            libgbm-dev \
             libfuse2t64 \
             rpm
 
