@@ -1,6 +1,9 @@
 use std::collections::HashSet;
+#[cfg(target_os = "macos")]
 use std::fs;
+#[cfg(target_os = "macos")]
 use std::path::Path;
+#[cfg(target_os = "macos")]
 use std::process::Command;
 
 use anyhow::{Context, Result, anyhow, bail};

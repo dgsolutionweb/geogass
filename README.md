@@ -2,12 +2,15 @@
 
 ### Um print. Um lugar.
 
-Aplicativo de desktop para macOS que identifica onde um print de tela foi tirado — ou que lugar ele retrata — usando OCR e geolocalização por modelos de visão da OpenRouter, com validação no OpenStreetMap.
+Aplicativo de desktop para **macOS, Windows e Linux** que identifica onde um print de tela foi tirado — ou que lugar ele retrata — usando OCR e geolocalização por modelos de visão da OpenRouter, com validação no OpenStreetMap.
 
+[![Build installers](https://github.com/dgsolutionweb/geogass/actions/workflows/build.yml/badge.svg)](https://github.com/dgsolutionweb/geogass/actions/workflows/build.yml)
 ![Tauri 2](https://img.shields.io/badge/Tauri-2-1B1A18?logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2024-1B1A18?logo=rust&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-1B1A18?logo=react&logoColor=white)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-D8542E)
+
+📦 **[Baixar os instaladores da versão mais recente](https://github.com/dgsolutionweb/geogass/releases/latest)** — macOS universal (`.dmg`), Windows x64 (`.exe`/`.msi`) e Linux x64 (`.deb`/`.rpm`/`.AppImage`).
 
 ![Tela inicial do GeoGass](docs/screenshot-welcome.png)
 
@@ -23,6 +26,7 @@ O GeoGass fica ao lado do navegador: você escolhe a janela aberta, captura com 
 - [Capturas](#capturas)
 - [Como funciona](#como-funciona)
 - [Instalação e primeira execução](#instalação-e-primeira-execução)
+- [Instaladores e integração contínua](#instaladores-e-integração-contínua)
 - [Valor gasto e consumo](#valor-gasto-e-consumo)
 - [Modelos e custos](#modelos-e-custos)
 - [Privacidade e segurança](#privacidade-e-segurança)
@@ -46,7 +50,7 @@ O GeoGass fica ao lado do navegador: você escolhe a janela aberta, captura com 
 - **Inspetor de resultados** — cidade e país, precisão, endereço do pin, resumo, confiança, coordenadas copiáveis, pistas usadas, hipóteses alternativas, texto do OCR, print original e custo/tokens da chamada em abas separadas.
 - **Valor gasto** — gasto acumulado no app visível o tempo todo na barra lateral, detalhado em **Configurações › Consumo** junto com o uso da conta OpenRouter. O acumulado não muda ao limpar o histórico.
 - **Histórico local** — até 12 análises com print e OCR, com revisão, remoção individual e limpeza em dois cliques.
-- **Privacidade por padrão** — chave da OpenRouter no Keychain do sistema, histórico apenas local e nenhum plugin de filesystem/shell exposto ao frontend.
+- **Privacidade por padrão** — chave da OpenRouter no cofre do sistema (Keychain no macOS, Credential Manager no Windows, Secret Service no Linux), histórico apenas local e nenhum plugin de filesystem/shell exposto ao frontend.
 
 ## Capturas
 
@@ -60,7 +64,7 @@ O GeoGass fica ao lado do navegador: você escolhe a janela aberta, captura com 
 
 ## Como funciona
 
-1. **Escolha da janela** — o backend Rust consulta as janelas visíveis com `xcap`. No macOS, a captura usa `screencapture -l -o -x` (nítida em telas Retina) e recorre ao `xcap` como alternativa.
+1. **Escolha da janela** — o backend Rust consulta as janelas visíveis com `xcap`. A captura usa `screencapture -l -o -x` no macOS (nítida em telas Retina, com queda para o `xcap`), Windows Graphics Capture no Windows e X11 no Linux (onde o GeoGass se oculta por um instante durante a captura para não cobrir a janela alvo).
 2. **Captura** — a imagem é achatada sobre branco, redimensionada e codificada em JPEG. O arquivo fica em `pending/` até a análise; a prévia aparece imediatamente no inspetor.
 3. **Leitura e localização** — o print é enviado à OpenRouter com um prompt de OCR + OSINT e resposta em JSON estruturado. O backend tenta `json_schema` estrito e, se o modelo não aceitar, faz fallback para `json_object` e depois para JSON livre no prompt.
 4. **Validação** — com coordenadas, o app faz geocodificação reversa (`/reverse`) e compara o país do pin com o país indicado pelo modelo. Sem coordenadas, tenta localizar o lugar por busca (`/search`). Falhas do Nominatim não derrubam a análise: viram um aviso.
@@ -68,13 +72,30 @@ O GeoGass fica ao lado do navegador: você escolhe a janela aberta, captura com 
 
 ## Instalação e primeira execução
 
+### Baixar os instaladores
+
+Cada tag `v*` dispara o workflow [`.github/workflows/build.yml`](.github/workflows/build.yml), que testa, compila e publica uma release com:
+
+| Sistema | Arquivos |
+| --- | --- |
+| **macOS 12+** (universal, Apple Silicon + Intel) | `GeoGass_0.1.0_universal.dmg` |
+| **Windows 10/11** (x64) | `GeoGass_0.1.0_x64-setup.exe` (NSIS) e `GeoGass_0.1.0_x64_en-US.msi` |
+| **Linux** (x64, X11/XWayland) | `GeoGass_0.1.0_amd64.deb`, `GeoGass-0.1.0-1.x86_64.rpm` e `GeoGass_0.1.0_amd64.AppImage` |
+
+📦 **[Releases](https://github.com/dgsolutionweb/geogass/releases/latest)** · checksums SHA-256 em `SHA256SUMS.txt` · artefatos de cada execução também ficam na aba **Actions**.
+
+**macOS** — abra o `.dmg` e arraste o GeoGass para Aplicativos. A build do CI não é notarizada; se o Gatekeeper bloquear, clique com o botão direito no app › **Abrir**. Na primeira captura, autorize a **Gravação de Tela** em *Ajustes do Sistema › Privacidade e Segurança* e reabra o app.
+
+**Windows** — execute o `-setup.exe` ou o `.msi`. Como o instalador não tem certificado comercial, o SmartScreen pode avisar: clique em **Mais informações › Executar assim mesmo**. O WebView2 é instalado automaticamente se faltar.
+
+**Linux** — instale o `.deb` (`sudo apt install ./GeoGass_0.1.0_amd64.deb`), o `.rpm` (`sudo dnf install ./GeoGass-0.1.0-1.x86_64.rpm`) ou execute o AppImage (`chmod +x GeoGass_0.1.0_amd64.AppImage && ./GeoGass_0.1.0_amd64.AppImage`). A captura de janelas requer uma sessão **X11** (ou aplicativos via **XWayland**) com `DISPLAY` configurado; Wayland puro não é suportado para listar janelas nativas.
+
 ### Requisitos
 
 | Requisito | Versão / observação |
 | --- | --- |
-| macOS | 12 ou superior (alvo principal e testado) |
-| Rust | 1.92+ (edição 2024) |
-| Node.js | 20+ com npm |
+| Sistema operacional | macOS 12+ (universal), Windows 10/11 x64 ou Linux x64 com WebKitGTK 4.1, glibc 2.39+ (Ubuntu 24.04+/Debian 13+) e X11/XWayland |
+| Para compilar | Rust 1.92+ (edição 2024) e Node.js 20+ com npm |
 | OpenRouter | Conta com créditos e uma chave em [openrouter.ai/keys](https://openrouter.ai/keys) |
 
 ### Compilar e abrir
@@ -85,30 +106,55 @@ npm install
 # desenvolvimento: sobe o Vite e abre o app Tauri
 npm run tauri dev
 
-# build de produção: gera o GeoGass.app
-npm run tauri build -- --bundles app
+# build de produção para o sistema atual
+npm run tauri build
 
-# abre o app gerado
-open src-tauri/target/release/bundle/macos/GeoGass.app
+# macOS universal (Apple Silicon + Intel)
+npm run tauri build -- --target universal-apple-darwin --bundles dmg
+
+# Windows (x64): instaladores NSIS e MSI
+npm run tauri build -- --bundles nsis,msi
+
+# Linux (x64): pacotes deb, rpm e AppImage
+npm run tauri build -- --bundles deb,rpm,appimage
 ```
 
-O bundle final fica em `src-tauri/target/release/bundle/macos/GeoGass.app` (≈ 7 MB, arm64). Para gerar também o `.dmg`, use `npm run tauri build`.
+Os bundles ficam em `src-tauri/target/release/bundle/` (ou `src-tauri/target/universal-apple-darwin/release/bundle/` no build universal). No macOS, o `.app` pode ser aberto com `open src-tauri/target/release/bundle/macos/GeoGass.app`.
 
 ### Primeira execução
 
-1. **Chave da OpenRouter** — o modal de configurações abre automaticamente. Cole a chave `sk-or-v1-…`, opcionalmente teste com **Testar conexão** e salve. No macOS ela fica no Keychain; se o Keychain não estiver disponível, é gravada em `credentials.json` com permissão `0600`.
-2. **Gravação de Tela** — se o aviso aparecer na barra lateral, clique em **Abrir Ajustes**, ative o GeoGass em *Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela* e reabra o app (`⌘Q` e abra de novo). Em desenvolvimento, a permissão costuma ser herdada do terminal.
-3. **Janela** — escolha uma janela na barra lateral e clique em **Capturar e localizar** (ou `⌘↵`).
+1. **Chave da OpenRouter** — o modal de configurações abre automaticamente. Cole a chave `sk-or-v1-…`, opcionalmente teste com **Testar conexão** e salve. Ela fica no cofre do sistema (Keychain no macOS, Credential Manager no Windows, Secret Service no Linux); se o cofre não estiver disponível, é gravada em `credentials.json` com permissão `0600`.
+2. **Gravação de Tela (macOS)** — se o aviso aparecer na barra lateral, clique em **Abrir Ajustes**, ative o GeoGass em *Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela* e reabra o app (`⌘Q` e abra de novo). Em desenvolvimento, a permissão costuma ser herdada do terminal. Windows e Linux não pedem essa permissão; no Linux, use uma sessão X11/XWayland.
+3. **Janela** — escolha uma janela na barra lateral e clique em **Capturar e localizar** (ou `⌘↵` no macOS / `Ctrl↵` nos demais).
 
-> **Atualizando uma build local:** como o app é assinado localmente (ad-hoc, sem Developer ID), uma nova compilação pode fazer o macOS pedir permissão para acessar a chave salva no Keychain e para capturar a tela. Ao abrir uma build recém-compilada, clique em **Permitir Sempre** no diálogo do Keychain e reative a Gravação de Tela se necessário.
+> **Atualizando uma build local no macOS:** como builds locais são assinadas em modo ad-hoc (sem Developer ID), cada recompilação muda a assinatura. Se o Keychain ou a Gravação de Tela deixarem de reconhecer o app, clique em **Permitir Sempre** no diálogo do Keychain e reative/adicione o GeoGass em Gravação de Tela. As builds universais publicadas nas releases também são ad-hoc e não notarizadas.
 
 ### Variáveis de ambiente opcionais
 
 | Variável | Efeito |
 | --- | --- |
-| `OPENROUTER_API_KEY` | Usada quando não há chave salva no Keychain/arquivo. A interface mostra a origem “ambiente”. |
+| `OPENROUTER_API_KEY` | Usada quando não há chave salva no cofre do sistema/arquivo. A interface mostra a origem “ambiente”. |
 | `GEOGASS_OPENROUTER_BASE_URL` | Substitui `https://openrouter.ai/api/v1` (usado nos testes com servidor local). |
 | `GEOGASS_NOMINATIM_BASE_URL` | Substitui `https://nominatim.openstreetmap.org`. |
+
+## Instaladores e integração contínua
+
+O workflow [`Build installers`](.github/workflows/build.yml) roda a cada push na `main`, pull request, disparo manual e tag `v*`. Ele possui três jobs de build em paralelo:
+
+| Job | Runner | O que faz |
+| --- | --- | --- |
+| macOS universal | `macos-latest` (arm64) | instala os alvos `aarch64-apple-darwin` e `x86_64-apple-darwin`, roda os testes Rust e gera o `.dmg` universal |
+| Windows x64 | `windows-latest` | roda os testes Rust e gera o instalador NSIS (`.exe`) e o `.msi` |
+| Linux x64 | `ubuntu-24.04` | instala WebKitGTK 4.1, PipeWire e as demais dependências do `xcap`, roda os testes Rust e gera `.deb`, `.rpm` e `.AppImage` |
+
+Cada job envia os instaladores como artefato (`GeoGass-macos-universal`, `GeoGass-windows-x64`, `GeoGass-linux-x64`). Em pushes de tag `v*`, o job **Publish GitHub Release** baixa todos os artefatos, gera `SHA256SUMS.txt` e publica a release com os instaladores anexados. Para lançar uma nova versão:
+
+```bash
+# atualize a versão em package.json, src-tauri/Cargo.toml e src-tauri/tauri.conf.json
+git commit -am "release: v0.1.1"
+git tag v0.1.1
+git push origin main --tags
+```
 
 ## Valor gasto e consumo
 
@@ -139,7 +185,7 @@ Os arquivos ficam em `~/Library/Application Support/com.geogass.desktop/`:
 | `stats.json` | valor gasto acumulado, contagem e última análise |
 | `history.json` | até 12 análises com print e OCR (se ativado) |
 | `config.json` | modelo escolhido e preferência de histórico |
-| `credentials.json` | fallback da chave, somente se o Keychain não estiver disponível (permissão `0600`) |
+| `credentials.json` | fallback da chave, somente se o cofre do sistema não estiver disponível (permissão `0600`) |
 
 ## Modelos e custos
 
@@ -159,7 +205,7 @@ O padrão equilibra qualidade de OCR em textos pequenos e custo de frações de 
 
 ## Privacidade e segurança
 
-- **Chave da OpenRouter:** Keychain do sistema via crate `keyring`, com fallback em arquivo local `0600`. Ela nunca é devolvida ao frontend (somente os quatro últimos caracteres) nem gravada em logs.
+- **Chave da OpenRouter:** cofre do sistema via crate `keyring` (Keychain no macOS, Credential Manager no Windows, Secret Service no Linux), com fallback em arquivo local `0600`. Ela nunca é devolvida ao frontend (somente os quatro últimos caracteres) nem gravada em logs.
 - **Print:** enviado apenas à OpenRouter (OCR + localização). As coordenadas resultantes vão ao OpenStreetMap/Nominatim. Os tiles do mapa são carregados de `tile.openstreetmap.org`.
 - **Histórico e gastos:** ficam somente neste computador, na pasta de dados do app.
 - **Rede:** o WebView só pode se conectar ao IPC do Tauri e a `tile.openstreetmap.org` (CSP definida em `tauri.conf.json`). As chamadas à OpenRouter e ao Nominatim acontecem no backend Rust, com timeouts e User-Agent `GeoGass/<versão>`.
@@ -190,11 +236,11 @@ Direção de design e movimento baseada nas skills de Emil Kowalski (`emil-desig
                                                │ invoke / eventos (IPC)
 ┌──────────────────────────────────────────────▼────────────────────────────────────────────────┐
 │ Rust — src-tauri/src                                                                          │
-│  capture.rs     lista janelas (xcap), captura (screencapture -l / xcap), redimensiona JPEG     │
+│  capture.rs     janelas (xcap); captura por SO (screencapture / WGC / X11); redimensiona JPEG  │
 │  openrouter.rs  prompt OCR + OSINT, JSON Schema estrito com fallbacks, parser tolerante        │
 │  geocode.rs     Nominatim reverse/forward (timeout 12 s)                                      │
 │  pipeline.rs    validação, divergência de país, fallback de pin, montagem do resultado         │
-│  store.rs       config, histórico, registro de gastos (stats.json), chave no Keychain           │
+│  store.rs       config, histórico, gastos (stats.json) e chave no cofre do sistema             │
 │  lib.rs         estado, comandos Tauri, eventos de progresso, abertura segura de links         │
 └───────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -225,24 +271,25 @@ O mock é usado apenas em desenvolvimento; o app empacotado fala exclusivamente 
 ## Testes
 
 ```bash
-# 19 testes unitários e de integração; 1 smoke test manual ignorado
+# 21 testes unitários e de integração; 1 smoke test manual ignorado
 cargo test --manifest-path src-tauri/Cargo.toml
 
 # smoke test manual: lista janelas reais e captura a primeira janela de navegador
-# (precisa de um navegador aberto e permissão de Gravação de Tela)
+# (precisa de um navegador aberto e permissão de Gravação de Tela no macOS)
 cargo test --manifest-path src-tauri/Cargo.toml live_lists -- --ignored --nocapture
 
 npm run build
 ```
 
-Os testes de `pipeline.rs` sobem um servidor HTTP local e exercitam o pipeline sem chave real: formato da requisição (modelo, imagem, `response_format`, `usage`, Authorization), fallback `json_schema` → `json_object`, validação reversa, geocodificação direta quando faltam coordenadas e divergência de país com redução de confiança. Os testes de `store.rs` cobrem o registro de gastos: custo informado vs. preço de referência, derivação a partir do histórico e persistência independente do histórico.
+Os testes de `pipeline.rs` sobem um servidor HTTP local e exercitam o pipeline sem chave real: formato da requisição (modelo, imagem, `response_format`, `usage`, Authorization), fallback `json_schema` → `json_object`, validação reversa, geocodificação direta quando faltam coordenadas e divergência de país com redução de confiança. Os testes de `store.rs` cobrem o registro de gastos: custo informado vs. preço de referência, derivação a partir do histórico e persistência independente do histórico. Os testes de `capture.rs` cobrem a detecção de navegadores com nomes de processo de macOS, Linux e Windows (`msedge`, `Google-chrome`, `firefox-esr`, `Brave-browser`, etc.) e a filtragem de janelas de sistema.
 
-A interface foi conferida com Playwright em 1440×900 e 1200×780: estado vazio, filtros de janelas, análise em andamento, resultado, abas com teclado, cópia de coordenadas, hipóteses alternativas no mapa, lightbox, erro, ausência de chave, ausência de localização, dados no limite superior, `prefers-reduced-motion` e ausência de overflow horizontal. A build de release foi aberta no macOS para conferir o modal de primeira execução, listagem real de janelas e derivação do valor gasto a partir do histórico real.
+No GitHub Actions, `cargo test --lib` roda em **macOS, Windows e Linux** antes de cada build, e os instaladores só são publicados se os testes passarem nos três sistemas. A interface foi conferida com Playwright em 1440×900 e 1200×780: estado vazio, filtros de janelas, análise em andamento, resultado, abas com teclado, cópia de coordenadas, hipóteses alternativas no mapa, lightbox, erro, ausência de chave, ausência de localização, dados no limite superior, `prefers-reduced-motion` e ausência de overflow horizontal. A build de release também foi aberta no macOS para conferir o modal de primeira execução, listagem real de janelas e derivação do valor gasto a partir do histórico real.
 
 ## Estrutura do projeto
 
 ```text
 .
+├── .github/workflows/build.yml    # CI: testes + instaladores macOS, Windows e Linux + release
 ├── index.html
 ├── package.json
 ├── vite.config.ts
@@ -297,8 +344,10 @@ A interface foi conferida com Playwright em 1440×900 e 1200×780: estado vazio,
 - O Nominatim público tem política de uso (1 req/s). O app faz no máximo duas chamadas por análise; para uso intensivo, aponte `GEOGASS_NOMINATIM_BASE_URL` para uma instância própria. Os tiles públicos do OpenStreetMap seguem a mesma lógica: para uso em escala, use um provedor próprio.
 - O histórico embute o print em base64 no JSON e é limitado a 12 itens.
 - Preços de modelos mudam; a tabela é uma referência de dezembro/2026 e o custo real de cada análise é o informado pela OpenRouter quando disponível.
-- **macOS** é a plataforma validada. O código foi estruturado para Windows e Linux (`xcap`, `keyring` com features específicas, abertura de links por plataforma), mas essas plataformas não foram testadas nesta entrega.
-- A build local é assinada em modo ad-hoc e não é notarizada; para distribuir fora do próprio Mac, assine com um Developer ID e notarize.
+- **Plataformas:** macOS é a plataforma validada interativamente nesta máquina. Windows e Linux são compilados, testados (testes Rust) e empacotados automaticamente pelo GitHub Actions a cada push/tag; a interface nesses sistemas ainda depende de validação em uso real.
+- **Linux:** a listagem e a captura de janelas usam X11 (`xcap`). Sessões Wayland puras não são suportadas para janelas nativas; aplicativos rodando via XWayland funcionam. Durante a captura, o GeoGass se oculta por um instante para não cobrir a janela alvo. Os pacotes são gerados no Ubuntu 24.04 (glibc 2.39+), então distribuições mais antigas podem precisar compilar do código-fonte.
+- **Windows:** a captura usa Windows Graphics Capture (`xcap` com a feature `wgc`), indicada para janelas aceleradas por GPU ou parcialmente cobertas; requer Windows 10/11 com WebView2. O instalador não é assinado por certificado comercial, então o SmartScreen pode exibir um aviso.
+- **macOS:** o `.dmg` do CI é universal (arm64 + x86_64), assinado em modo ad-hoc e não notarizado; para distribuir sem avisos do Gatekeeper, assine com um Developer ID e notarize. Builds locais ad-hoc mudam de assinatura a cada recompilação, o que pode exigir reautorizar o Keychain e a Gravação de Tela.
 
 ## Licença
 
