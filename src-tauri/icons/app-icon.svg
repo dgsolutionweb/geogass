@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228"/>
+    </clipPath>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E25B34"/>
+      <stop offset="1" stop-color="#C84825"/>
+    </linearGradient>
+    <clipPath id="pin-clip">
+      <path d="M512 148 C 379 148 272 255 272 392 C 272 582 512 812 512 812 C 512 812 752 582 752 392 C 752 255 645 148 512 148 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#field)"/>
+
+    <!-- quiet cartographic grid -->
+    <g fill="none" stroke="#FBF6EC" stroke-width="7" opacity="0.13">
+      <path d="M-20 300 H1044"/>
+      <path d="M-20 512 H1044"/>
+      <path d="M-20 724 H1044"/>
+      <path d="M300 -20 V1044"/>
+      <path d="M512 -20 V1044"/>
+      <path d="M724 -20 V1044"/>
+    </g>
+
+    <!-- pin shadow -->
+    <ellipse cx="516" cy="840" rx="150" ry="32" fill="#7E2A12" opacity="0.42"/>
+
+    <!-- pin -->
+    <path d="M512 148 C 379 148 272 255 272 392 C 272 582 512 812 512 812 C 512 812 752 582 752 392 C 752 255 645 148 512 148 Z" fill="#FAF6EC"/>
+    <g clip-path="url(#pin-clip)">
+      <path d="M512 148 C 379 148 272 255 272 392 C 272 500 348 618 430 708 C 362 606 326 500 326 392 C 326 275 410 190 512 180 Z" fill="#FFFFFF" opacity="0.42"/>
+    </g>
+    <circle cx="512" cy="392" r="106" fill="#1B1A18"/>
+    <circle cx="512" cy="392" r="34" fill="#FAF6EC"/>
+  </g>
+</svg>

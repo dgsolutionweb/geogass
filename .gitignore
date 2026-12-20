@@ -1,0 +1,29 @@
+# Dependencies / build
+node_modules
+dist
+dist-ssr
+*.local
+
+# Cargo / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# OS / editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.swp
