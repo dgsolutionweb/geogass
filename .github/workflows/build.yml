@@ -122,10 +122,15 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Generate checksums
+      - name: Collect installers and generate checksums
         run: |
-          ls -lh dist
-          cd dist
+          mkdir -p release
+          find dist -type f \( \
+            -name '*.dmg' -o -name '*.exe' -o -name '*.msi' -o \
+            -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
+          \) -exec cp {} release/ \;
+          ls -lh release
+          cd release
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
@@ -149,6 +154,6 @@ jobs:
             **Linux:** instale o `.deb` (Debian/Ubuntu), o `.rpm` (Fedora/RHEL) ou use o `.AppImage`. A captura de janelas requer uma sessão X11 (ou aplicativos via XWayland) com `DISPLAY` configurado.
 
             **Checksums:** `SHA256SUMS.txt`.
-          files: dist/*
+          files: release/*
           fail_on_unmatched_files: true
           generate_release_notes: true
