@@ -251,7 +251,9 @@ export function Sidebar({
                     </strong>
                     <p>
                       {filter === "browsers"
-                        ? "Abra o Chrome, Safari, Firefox, Arc ou Edge e atualize a lista."
+                        ? platform === "linux"
+                          ? "Abra o navegador e atualize a lista. No Linux, a captura de janelas requer uma sessão X11 (ou apps via XWayland)."
+                          : "Abra o Chrome, Firefox, Edge, Brave, Arc ou Safari e atualize a lista."
                         : "Abra uma janela e atualize a lista."}
                     </p>
                     <div className="notice-actions">

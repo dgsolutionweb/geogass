@@ -173,9 +173,13 @@ async fn list_windows(include_all: bool) -> Result<WindowsResponse, String> {
 
 #[tauri::command]
 async fn capture_window(
+    app: AppHandle,
     state: State<'_, AppState>,
     window_id: u32,
 ) -> Result<CaptureResult, String> {
+    #[cfg(not(target_os = "linux"))]
+    let _ = &app;
+
     let windows = tauri::async_runtime::spawn_blocking(move || {
         capture::list_windows(true).map_err(|err| format!("{err:#}"))
     })
@@ -190,14 +194,45 @@ async fn capture_window(
                 .to_string()
         })?;
 
+    // X11's XGetImage reads pixels from the screen, so a window covered by
+    // GeoGass itself would be captured with our UI on top. On Linux we hide our
+    // own window for a moment while the target window is captured and then
+    // bring GeoGass back. macOS (screencapture -l) and Windows (WGC) capture
+    // occluded windows directly, so they don't need this dance.
+    #[cfg(target_os = "linux")]
+    let own_window_hidden = match app.get_webview_window("main") {
+        Some(window) => {
+            let _ = window.hide();
+            true
+        }
+        None => false,
+    };
+    #[cfg(target_os = "linux")]
+    if own_window_hidden {
+        let _ = tauri::async_runtime::spawn_blocking(|| {
+            std::thread::sleep(std::time::Duration::from_millis(220));
+        })
+        .await;
+    }
+
     let window_for_capture = window.clone();
-    let prepared = tauri::async_runtime::spawn_blocking(move || {
+    let capture_result = tauri::async_runtime::spawn_blocking(move || {
         let image = capture::capture_window_rgba(window_for_capture.id)
             .map_err(|err| format!("{err:#}"))?;
         capture::prepare_image(image).map_err(|err| format!("{err:#}"))
     })
-    .await
-    .map_err(|err| format!("Falha ao capturar a janela: {err}"))??;
+    .await;
+
+    #[cfg(target_os = "linux")]
+    if own_window_hidden {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }
+
+    let prepared = capture_result
+        .map_err(|err| format!("Falha ao capturar a janela: {err}"))??;
 
     let capture_id = uuid::Uuid::new_v4().simple().to_string();
     let pending_dir = state.data_dir.join("pending");

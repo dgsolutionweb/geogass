@@ -281,7 +281,8 @@ pub fn store_api_key(data_dir: &Path, key: &str) -> Result<Credential> {
 
 pub fn remove_stored_credential(data_dir: &Path) -> Result<Credential> {
     let _ = fs::remove_file(credentials_path(data_dir));
-    keychain_delete().map_err(|e| anyhow::anyhow!("Não foi possível remover a chave do Keychain: {e}"))?;
+    keychain_delete()
+        .map_err(|e| anyhow::anyhow!("Não foi possível remover a chave do cofre do sistema: {e}"))?;
     Ok(resolve_credential(data_dir))
 }
 

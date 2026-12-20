@@ -5,8 +5,12 @@ import * as mock from "./mock";
 export const isTauri =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-export const isMacPlatform =
-  typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
+const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
+
+export const isMacPlatform = /Mac/i.test(userAgent);
+export const isWindowsPlatform = /Win/i.test(userAgent);
+export const isLinuxPlatform =
+  !isMacPlatform && !isWindowsPlatform && /Linux|X11/i.test(userAgent);
 
 /**
  * Calls a Rust command through Tauri's IPC. When the Vite dev server is opened

@@ -16,52 +16,52 @@ const MIN_WINDOW_WIDTH: u32 = 360;
 const MIN_WINDOW_HEIGHT: u32 = 240;
 
 /// Maps a process/application name to a canonical browser kind.
+///
+/// Process names vary a lot across systems and packaging formats
+/// (`Google Chrome`, `Google-chrome`, `google-chrome-stable`, `msedge`,
+/// `Microsoft Edge`, `firefox-esr`, `firefox`, `Brave-browser`, ...), so both
+/// the raw lowercase name and an alphanumeric-only version are matched.
 pub fn browser_kind(app_name: &str) -> Option<&'static str> {
     let name = app_name.trim().to_lowercase();
-    match name.as_str() {
-        "google chrome"
-        | "google chrome beta"
-        | "google chrome dev"
-        | "google chrome canary"
-        | "google chrome for testing"
-        | "chromium"
-        | "chrome" => Some("chrome"),
-        "safari" | "safari technology preview" => Some("safari"),
-        "firefox"
-        | "firefox developer edition"
-        | "firefox nightly"
-        | "librewolf"
-        | "waterfox" => Some("firefox"),
-        "microsoft edge" | "microsoft edge beta" | "microsoft edge dev" | "microsoft edge canary" => {
-            Some("edge")
-        }
-        "brave browser" | "brave" => Some("brave"),
+    if name.is_empty() || name.contains("helper") {
+        return None;
+    }
+    let compact: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+
+    match compact.as_str() {
+        "googlechrome" | "googlechromebeta" | "googlechromedev" | "googlechromecanary"
+        | "googlechromefortesting" | "chromium" | "chrome" => Some("chrome"),
+        "safari" | "safaritechnologypreview" => Some("safari"),
+        "firefox" | "firefoxesr" | "firefoxdeveloperedition" | "firefoxnightly"
+        | "mozillafirefox" | "librewolf" | "waterfox" => Some("firefox"),
+        "microsoftedge" | "microsoftedgebeta" | "microsoftedgedev"
+        | "microsoftedgecanary" | "msedge" | "msedgebeta" | "msedgedev"
+        | "msedgecanary" => Some("edge"),
+        "brave" | "bravebrowser" | "bravebrowserbeta" | "braveorigin" => Some("brave"),
         "arc" => Some("arc"),
-        "opera" | "opera gx" | "opera beta" => Some("opera"),
-        "vivaldi" => Some("vivaldi"),
-        "zen" | "zen browser" => Some("zen"),
+        "opera" | "operagx" | "operabeta" => Some("opera"),
+        "vivaldi" | "vivaldistable" | "vivaldisnapshot" => Some("vivaldi"),
+        "zen" | "zenbrowser" => Some("zen"),
         "orion" => Some("orion"),
         "duckduckgo" => Some("duckduckgo"),
         other => {
-            if other.contains("chrome") && !other.contains("helper") {
+            if other.contains("chromium") || other.contains("chrome") {
                 Some("chrome")
-            } else if other.contains("firefox") && !other.contains("helper") {
-                Some("firefox")
-            } else if other.contains("safari") && !other.contains("helper") {
-                Some("safari")
-            } else if other.contains("microsoft edge") && !other.contains("helper") {
+            } else if other.contains("msedge") || other.contains("microsoftedge") {
                 Some("edge")
-            } else if other.contains("brave") && !other.contains("helper") {
+            } else if other.contains("firefox") {
+                Some("firefox")
+            } else if other.contains("safari") {
+                Some("safari")
+            } else if other.contains("brave") {
                 Some("brave")
-            } else if other.contains("vivaldi") && !other.contains("helper") {
+            } else if other.contains("vivaldi") {
                 Some("vivaldi")
-            } else if other.contains("opera") && !other.contains("helper") {
+            } else if other.contains("opera") {
                 Some("opera")
-            } else if other.contains("zen browser") {
+            } else if other.contains("zenbrowser") {
                 Some("zen")
-            } else if (other.contains("browser") || other.contains("navegador"))
-                && !other.contains("helper")
-            {
+            } else if other.contains("browser") || other.contains("navegador") {
                 Some("browser")
             } else {
                 None
@@ -72,6 +72,7 @@ pub fn browser_kind(app_name: &str) -> Option<&'static str> {
 
 fn is_system_app(app_name: &str) -> bool {
     let lower = app_name.trim().to_lowercase();
+    let compact: String = lower.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
     matches!(
         lower.as_str(),
         "window server"
@@ -89,6 +90,16 @@ fn is_system_app(app_name: &str) -> bool {
             | "searchhost"
             | "start"
             | "geogass"
+    ) || matches!(
+        compact.as_str(),
+        "microsofttextinputapplication"
+            | "applicationframehost"
+            | "systemsettings"
+            | "gnomeshell"
+            | "kwin"
+            | "plasmashell"
+            | "xfdesktop"
+            | "mutter"
     )
 }
 
@@ -107,7 +118,18 @@ fn clean_title(raw: &str) -> String {
 /// only browser windows are returned.
 pub fn list_windows(include_all: bool) -> Result<Vec<WindowInfo>> {
     let own_pid = std::process::id();
-    let windows = xcap::Window::all().context("não foi possível consultar as janelas do sistema")?;
+    let windows = xcap::Window::all().map_err(|err| {
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            anyhow!(
+                "não foi possível consultar as janelas do sistema ({err}). No Linux, a captura de janelas requer uma sessão X11 (ou apps XWayland) com DISPLAY configurado."
+            )
+        }
+        #[cfg(not(all(unix, not(target_os = "macos"))))]
+        {
+            anyhow!("não foi possível consultar as janelas do sistema ({err})")
+        }
+    })?;
     let mut result = Vec::new();
     let mut seen_ids = HashSet::new();
 
@@ -411,6 +433,32 @@ mod tests {
         assert_eq!(browser_kind("Zen Browser"), Some("zen"));
         assert_eq!(browser_kind("Notes"), None);
         assert_eq!(browser_kind("Slack Helper"), None);
+    }
+
+    #[test]
+    fn detects_linux_and_windows_process_names() {
+        assert_eq!(browser_kind("Google-chrome"), Some("chrome"));
+        assert_eq!(browser_kind("google-chrome-stable"), Some("chrome"));
+        assert_eq!(browser_kind("chromium-browser"), Some("chrome"));
+        assert_eq!(browser_kind("msedge"), Some("edge"));
+        assert_eq!(browser_kind("MicrosoftEdge"), Some("edge"));
+        assert_eq!(browser_kind("firefox-esr"), Some("firefox"));
+        assert_eq!(browser_kind("Mozilla Firefox"), Some("firefox"));
+        assert_eq!(browser_kind("Brave-browser"), Some("brave"));
+        assert_eq!(browser_kind("vivaldi-stable"), Some("vivaldi"));
+        assert_eq!(browser_kind("opera"), Some("opera"));
+        assert_eq!(browser_kind("Code"), None);
+        assert_eq!(browser_kind("Chrome Helper (Renderer)"), None);
+    }
+
+    #[test]
+    fn skips_windows_and_linux_shell_windows() {
+        assert!(is_system_app("Application Frame Host"));
+        assert!(is_system_app("Microsoft Text Input Application"));
+        assert!(is_system_app("gnome-shell"));
+        assert!(is_system_app("kwin"));
+        assert!(!is_system_app("Google Chrome"));
+        assert!(!is_system_app("Microsoft Edge"));
     }
 
     #[test]

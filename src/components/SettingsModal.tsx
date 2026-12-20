@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { ConnectionInfo, SettingsView, ToastKind } from "../types";
-import { invoke } from "../lib/bridge";
+import { invoke, isMacPlatform, isWindowsPlatform } from "../lib/bridge";
 import {
   analysesLabel,
   cx,
@@ -33,10 +33,16 @@ interface SettingsModalProps {
   onToast: (message: string, kind?: ToastKind) => void;
 }
 
+function vaultName(): string {
+  if (isMacPlatform) return "Keychain do macOS";
+  if (isWindowsPlatform) return "Credential Manager do Windows";
+  return "Secret Service do Linux";
+}
+
 function sourceLabel(source: string): string {
   switch (source) {
     case "keychain":
-      return "Keychain do sistema";
+      return vaultName();
     case "file":
       return "arquivo local protegido";
     case "env":
@@ -206,7 +212,7 @@ function SettingsDialog({
       onToast(
         next.keySource === "file"
           ? "Chave salva em arquivo local protegido."
-          : "Chave salva com segurança no Keychain.",
+          : `Chave salva com segurança no ${vaultName()}.`,
         "success",
       );
       void refreshUsage();
@@ -462,9 +468,9 @@ function SettingsDialog({
             </div>
 
             <p className="settings-note">
-              A chave fica no Keychain do sistema — ou em arquivo local com permissão
-              restrita se o Keychain não estiver disponível. Ela nunca é devolvida ao
-              frontend.
+              A chave fica no {vaultName()} — ou em arquivo local com permissão
+              restrita se o cofre do sistema não estiver disponível. Ela nunca é
+              devolvida ao frontend.
             </p>
           </section>
 
@@ -664,7 +670,7 @@ function SettingsDialog({
                 <strong>Salvar histórico neste computador</strong>
                 <span>
                   Guarda as próximas análises com print e OCR, até 12. Para apagar as
-                  antigas, use “Limpar” na barra lateral.
+                  antigas, use “Limpar” na barra lateral. O valor gasto é mantido.
                 </span>
               </div>
               <Switch
